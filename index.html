@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Análisis de Prospecto · Prism4</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0f1117; --surface: #1a1d27; --surface2: #22263a;
+      --border: #2e3350; --accent: #5b6ef5; --accent-hover: #7080ff;
+      --text: #e8eaf6; --text-muted: #7b82a8; --green: #4caf88; --red: #e05c5c;
+    }
+    body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+
+    /* HEADER */
+    header {
+      display: flex; align-items: center; gap: 12px;
+      padding: 14px 24px; border-bottom: 1px solid var(--border);
+      background: var(--surface); flex-shrink: 0;
+    }
+    .back-btn {
+      display: flex; align-items: center; gap: 6px;
+      color: var(--text-muted); text-decoration: none; font-size: 13px;
+      padding: 5px 10px; border-radius: 7px; border: 1px solid var(--border);
+      background: var(--surface2); transition: color 0.2s, border-color 0.2s;
+    }
+    .back-btn:hover { color: var(--text); border-color: var(--accent); }
+    .logo { height: 28px; width: auto; flex-shrink: 0; background: #fff; border-radius: 7px; padding: 3px 7px; }
+    header h1 { font-size: 15px; font-weight: 600; }
+    header .subtitle { font-size: 12px; color: var(--text-muted); }
+
+    /* LAYOUT: historial | formulario | informe */
+    .layout {
+      flex: 1; display: grid;
+      grid-template-columns: 240px 320px 1fr;
+      overflow: hidden;
+    }
+
+    /* ── HISTORIAL SIDEBAR ── */
+    .historial {
+      background: var(--surface); border-right: 1px solid var(--border);
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+    .historial-header {
+      padding: 14px 16px 10px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .historial-header span { font-size: 11px; font-weight: 700; letter-spacing: 0.8px; text-transform: uppercase; color: var(--text-muted); }
+    .refresh-btn { background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 14px; padding: 2px 5px; border-radius: 5px; }
+    .refresh-btn:hover { color: var(--text); background: var(--surface2); }
+
+    .historial-list { flex: 1; overflow-y: auto; padding: 8px 0; }
+    .historial-list::-webkit-scrollbar { width: 4px; }
+    .historial-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+    .empresa-item { }
+    .empresa-toggle {
+      display: flex; align-items: center; gap: 7px;
+      padding: 7px 14px; cursor: pointer;
+      font-size: 13px; font-weight: 500;
+      transition: background 0.15s; user-select: none;
+    }
+    .empresa-toggle:hover { background: var(--surface2); }
+    .empresa-toggle .arrow { font-size: 10px; color: var(--text-muted); transition: transform 0.2s; }
+    .empresa-toggle.open .arrow { transform: rotate(90deg); }
+    .empresa-toggle .folder-icon { font-size: 14px; }
+    .empresa-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    .empresa-files { display: none; padding: 2px 0 6px; }
+    .empresa-files.open { display: block; }
+    .file-link {
+      display: flex; align-items: center; gap: 8px;
+      padding: 5px 14px 5px 36px;
+      font-size: 12px; color: var(--text-muted);
+      text-decoration: none; transition: color 0.15s, background 0.15s;
+      cursor: pointer;
+    }
+    .file-link:hover { color: var(--text); background: var(--surface2); }
+    .file-link .file-icon { font-size: 12px; flex-shrink: 0; }
+    .file-link.md-file { }
+    .file-link.docx-file { color: #6ba3f5; }
+    .file-link.docx-file:hover { color: #88bbff; }
+
+    .empresa-actions { display: flex; gap: 4px; margin-left: auto; opacity: 0; transition: opacity 0.15s; }
+    .empresa-toggle:hover .empresa-actions { opacity: 1; }
+    .icon-btn {
+      background: none; border: none; cursor: pointer; padding: 2px 5px;
+      border-radius: 4px; font-size: 12px; color: var(--text-muted);
+      transition: color 0.15s, background 0.15s;
+    }
+    .icon-btn:hover { color: var(--red); background: rgba(224,92,92,0.12); }
+    .icon-btn.upload:hover { color: var(--accent); background: rgba(91,110,245,0.12); }
+
+    .file-row { display: flex; align-items: center; }
+    .file-row .file-link { flex: 1; }
+    .file-del {
+      opacity: 0; background: none; border: none; cursor: pointer;
+      color: var(--text-muted); font-size: 11px; padding: 4px 8px;
+      transition: opacity 0.15s, color 0.15s;
+    }
+    .file-row:hover .file-del { opacity: 1; }
+    .file-del:hover { color: var(--red); }
+
+    .upload-zone {
+      margin: 4px 14px 8px 36px; border: 1px dashed var(--border);
+      border-radius: 7px; padding: 8px 10px; font-size: 11px;
+      color: var(--text-muted); text-align: center; cursor: pointer;
+      transition: border-color 0.2s, color 0.2s; display: none;
+    }
+    .upload-zone.visible { display: block; }
+    .upload-zone:hover { border-color: var(--accent); color: var(--accent); }
+    .upload-zone.dragover { border-color: var(--accent); background: rgba(91,110,245,0.07); }
+    .upload-input { display: none; }
+
+    .historial-empty {
+      padding: 24px 16px; text-align: center;
+      color: var(--text-muted); font-size: 12px; line-height: 1.6;
+    }
+
+    /* ── FORM PANEL ── */
+    .form-panel {
+      background: var(--surface); border-right: 1px solid var(--border);
+      display: flex; flex-direction: column; overflow-y: auto;
+    }
+    .form-panel-inner { padding: 20px; display: flex; flex-direction: column; gap: 16px; flex: 1; }
+    .skill-info { background: var(--surface2); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+    .skill-info .icon { font-size: 24px; margin-bottom: 8px; }
+    .skill-info h2 { font-size: 14px; font-weight: 600; margin-bottom: 5px; }
+    .skill-info p { font-size: 12px; color: var(--text-muted); line-height: 1.5; }
+
+    label { font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; display: block; margin-bottom: 5px; }
+    input, textarea {
+      width: 100%; background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 9px; padding: 9px 12px; font-size: 13.5px; color: var(--text);
+      outline: none; transition: border-color 0.2s; font-family: inherit;
+    }
+    input:focus, textarea:focus { border-color: var(--accent); }
+    textarea { resize: vertical; min-height: 72px; }
+
+    .btn-primary {
+      width: 100%; padding: 12px; background: var(--accent); color: #fff;
+      border: none; border-radius: 9px; font-size: 14px; font-weight: 600;
+      cursor: pointer; transition: background 0.2s, opacity 0.2s;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* ── REPORT PANEL ── */
+    .report-panel { display: flex; flex-direction: column; overflow: hidden; }
+    .report-header {
+      padding: 14px 28px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; flex-shrink: 0;
+    }
+    .report-header h3 { font-size: 14px; font-weight: 600; }
+    .status-badge { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-muted); }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text-muted); }
+    .dot.active { background: var(--accent); animation: pulse 1.2s infinite; }
+    .dot.done { background: var(--green); }
+    .dot.error { background: var(--red); }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+    .output-area { flex: 1; overflow-y: auto; padding: 24px 28px; }
+    .output-area::-webkit-scrollbar { width: 5px; }
+    .output-area::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+    .empty-state { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: var(--text-muted); }
+    .empty-state .big-icon { font-size: 40px; }
+    .empty-state p { font-size: 14px; }
+
+    /* MARKDOWN */
+    .report { max-width: 800px; line-height: 1.7; }
+    .report h1 { font-size: 22px; margin-bottom: 6px; color: #fff; }
+    .report h2 { font-size: 16px; font-weight: 700; margin: 26px 0 10px; color: var(--accent); padding-bottom: 5px; border-bottom: 1px solid var(--border); }
+    .report h3 { font-size: 14px; font-weight: 600; margin: 16px 0 7px; }
+    .report p { margin-bottom: 10px; font-size: 14px; }
+    .report em { color: var(--text-muted); font-style: italic; }
+    .report strong { color: #fff; font-weight: 600; }
+    .report ul { padding-left: 18px; margin-bottom: 10px; }
+    .report li { margin-bottom: 5px; font-size: 14px; }
+    .report blockquote { border-left: 3px solid var(--accent); padding: 8px 14px; margin: 12px 0; background: var(--surface2); border-radius: 0 8px 8px 0; font-style: italic; color: var(--text-muted); }
+    .report hr { border: none; border-top: 1px solid var(--border); margin: 18px 0; }
+    .report table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 13px; }
+    .report th { background: var(--accent); color: #fff; padding: 7px 11px; text-align: left; font-weight: 600; }
+    .report td { padding: 7px 11px; border-bottom: 1px solid var(--border); }
+    .report tr:nth-child(even) td { background: var(--surface2); }
+    .report a { color: var(--accent); text-decoration: none; }
+    .report a:hover { text-decoration: underline; }
+    .report code { background: var(--surface2); padding: 1px 5px; border-radius: 4px; font-size: 12px; }
+    .cursor { display: inline-block; width: 2px; height: 15px; background: var(--accent); margin-left: 2px; animation: blink 0.8s infinite; vertical-align: middle; }
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+
+    /* DOWNLOAD BAR */
+    .download-bar {
+      padding: 12px 28px; border-top: 1px solid var(--border);
+      background: var(--surface); display: flex; align-items: center; gap: 10px; flex-shrink: 0;
+    }
+    .btn-download {
+      display: flex; align-items: center; gap: 7px; padding: 8px 16px;
+      border-radius: 8px; border: 1px solid var(--border); background: var(--surface2);
+      color: var(--text); font-size: 13px; font-weight: 500; cursor: pointer;
+      text-decoration: none; transition: border-color 0.2s;
+    }
+    .btn-download:hover { border-color: var(--accent); }
+    .download-info { font-size: 12px; color: var(--text-muted); }
+  </style>
+</head>
+<body>
+
+<header>
+  <a class="back-btn" href="/">← Inicio</a>
+  <img class="logo" src="/logoPrism4.png" alt="Prism4" />
+  <div>
+    <h1>Análisis de Prospecto</h1>
+    <div class="subtitle">Inteligencia comercial a partir de fuentes públicas</div>
+  </div>
+</header>
+
+<div class="layout">
+
+  <!-- ── HISTORIAL ── -->
+  <div class="historial">
+    <div class="historial-header">
+      <span>Historial</span>
+      <button class="refresh-btn" onclick="cargarHistorial()" title="Actualizar">↻</button>
+    </div>
+    <div class="historial-list" id="historial-list">
+      <div class="historial-empty">Aún no hay análisis guardados</div>
+    </div>
+  </div>
+
+  <!-- ── FORMULARIO ── -->
+  <div class="form-panel">
+    <div class="form-panel-inner">
+      <div class="skill-info">
+        <div class="icon">🔍</div>
+        <h2>Análisis de Prospecto</h2>
+        <p>Introduce los datos de la empresa. Claude investigará fuentes públicas y generará un informe estructurado listo para tu equipo comercial.</p>
+      </div>
+
+      <div>
+        <label>Empresa *</label>
+        <input id="empresa" type="text" placeholder="Ej: Factorial HR, Nike, Adidas…" />
+      </div>
+      <div>
+        <label>URL o LinkedIn (opcional)</label>
+        <input id="url" type="text" placeholder="Ej: factorial.hr" />
+      </div>
+      <div>
+        <label>Contexto de venta (opcional)</label>
+        <textarea id="contexto" placeholder="Ej: queremos venderles servicios de marketing digital para España…"></textarea>
+      </div>
+
+      <button class="btn-primary" id="btn-analizar" onclick="iniciarAnalisis()">
+        <span id="btn-icon">✦</span>
+        <span id="btn-text">Analizar empresa</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ── INFORME ── -->
+  <div class="report-panel">
+    <div class="report-header">
+      <h3 id="report-title">Informe</h3>
+      <div class="status-badge">
+        <div class="dot" id="status-dot"></div>
+        <span id="status-text">En espera</span>
+      </div>
+    </div>
+
+    <div class="output-area" id="output-area">
+      <div class="empty-state" id="empty-state">
+        <div class="big-icon">📋</div>
+        <p>Introduce una empresa y pulsa <strong>Analizar</strong></p>
+      </div>
+      <div class="report" id="report" style="display:none"></div>
+    </div>
+
+    <div class="download-bar" id="download-bar" style="display:none">
+      <a class="btn-download" id="btn-docx" href="#" download>📄 Descargar Word (.docx)</a>
+      <span class="download-info" id="download-info"></span>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ── Markdown renderer ────────────────────────────────────────────
+function renderMarkdown(md) {
+  let html = md
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/^#### (.+)$/gm,'<h4>$1</h4>')
+    .replace(/^### (.+)$/gm,'<h3>$1</h3>')
+    .replace(/^## (.+)$/gm,'<h2>$1</h2>')
+    .replace(/^# (.+)$/gm,'<h1>$1</h1>')
+    .replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>')
+    .replace(/\*(.+?)\*/g,'<em>$1</em>')
+    .replace(/^---+$/gm,'<hr>')
+    .replace(/^&gt; (.+)$/gm,'<blockquote>$1</blockquote>')
+    .replace(/\[([^\]]+)\]\(([^)]+)\)/g,'<a href="$2" target="_blank">$1</a>')
+    .replace(/`([^`]+)`/g,'<code>$1</code>');
+
+  // Tables
+  html = html.replace(/(\|.+\|\n)+/g, match => {
+    const rows = match.trim().split('\n');
+    const headers = rows[0].split('|').filter((_,i,a)=>i>0&&i<a.length-1).map(c=>c.trim());
+    let t = '<table><thead><tr>'+headers.map(h=>`<th>${h}</th>`).join('')+'</tr></thead><tbody>';
+    for (let r=2;r<rows.length;r++){
+      const cells=rows[r].split('|').filter((_,i,a)=>i>0&&i<a.length-1).map(c=>c.trim());
+      if(cells.length) t+='<tr>'+cells.map(c=>`<td>${c}</td>`).join('')+'</tr>';
+    }
+    return t+'</tbody></table>';
+  });
+
+  html = html.replace(/^[-*] (.+)$/gm,'<li>$1</li>');
+  html = html.replace(/(<li>.*<\/li>\n?)+/g,m=>`<ul>${m}</ul>`);
+  html = html.split('\n\n').map(b=>{
+    if(/^<(h[1-6]|ul|ol|table|blockquote|hr)/.test(b.trim())) return b;
+    return b.trim() ? `<p>${b.trim().replace(/\n/g,'<br>')}</p>` : '';
+  }).join('\n');
+  return html;
+}
+
+// ── Historial ────────────────────────────────────────────────────
+async function cargarHistorial() {
+  const list = document.getElementById('historial-list');
+  try {
+    const data = await fetch('/empresas').then(r=>r.json());
+    if (!data.length) {
+      list.innerHTML = '<div class="historial-empty">Aún no hay análisis guardados</div>';
+      return;
+    }
+    list.innerHTML = data.map(empresa => `
+      <div class="empresa-item" id="item-${empresa.slug}">
+        <div class="empresa-toggle" onclick="toggleEmpresa(this)" data-slug="${empresa.slug}">
+          <span class="arrow">▶</span>
+          <span class="folder-icon">📁</span>
+          <span class="empresa-name">${empresa.nombre}</span>
+          <span class="empresa-actions" onclick="event.stopPropagation()">
+            <button class="icon-btn upload" title="Subir archivo" onclick="triggerUpload('${empresa.slug}')">⬆</button>
+            <button class="icon-btn" title="Eliminar empresa" onclick="borrarEmpresa('${empresa.slug}', '${empresa.nombre}')">🗑</button>
+          </span>
+        </div>
+        <div class="empresa-files" id="files-${empresa.slug}">
+          ${empresa.archivos.map(f => `
+            <div class="file-row" id="file-${empresa.slug}-${f.nombre}">
+              ${f.tipo === 'docx'
+                ? `<a class="file-link docx-file" href="/descargar/${empresa.slug}" download title="${f.nombre}"><span class="file-icon">📄</span>${f.nombre}</a>`
+                : `<span class="file-link md-file" title="Ver informe" onclick="abrirMd('${empresa.slug}', '${f.nombre}', '${empresa.nombre}')" style="cursor:pointer"><span class="file-icon">📝</span>${f.nombre}</span>`
+              }
+              <button class="file-del" title="Eliminar archivo" onclick="borrarArchivo('${empresa.slug}', '${f.nombre}')">🗑</button>
+            </div>
+          `).join('')}
+          <div class="upload-zone" id="zone-${empresa.slug}"
+            ondragover="event.preventDefault(); this.classList.add('dragover')"
+            ondragleave="this.classList.remove('dragover')"
+            ondrop="handleDrop(event, '${empresa.slug}')">
+            ＋ Arrastra archivos aquí o haz clic
+            <input class="upload-input" id="input-${empresa.slug}" type="file" multiple
+              onchange="subirArchivos('${empresa.slug}', this.files)" />
+          </div>
+        </div>
+      </div>
+    `).join('');
+  } catch {
+    list.innerHTML = '<div class="historial-empty">Error al cargar el historial</div>';
+  }
+}
+
+function toggleEmpresa(el) {
+  const slug = el.dataset.slug;
+  const files = document.getElementById('files-' + slug);
+  el.classList.toggle('open');
+  files.classList.toggle('open');
+  const zone = document.getElementById('zone-' + slug);
+  if (zone) zone.classList.toggle('visible', files.classList.contains('open'));
+}
+
+function triggerUpload(slug) {
+  document.getElementById('input-' + slug).click();
+}
+
+function handleDrop(event, slug) {
+  event.preventDefault();
+  document.getElementById('zone-' + slug).classList.remove('dragover');
+  subirArchivos(slug, event.dataTransfer.files);
+}
+
+async function subirArchivos(slug, files) {
+  if (!files.length) return;
+  const fd = new FormData();
+  for (const f of files) fd.append('archivos', f);
+  const res = await fetch(`/empresas/${slug}/upload`, { method: 'POST', body: fd });
+  if (res.ok) cargarHistorial();
+}
+
+async function borrarArchivo(slug, nombre) {
+  if (!confirm(`¿Eliminar "${nombre}"?`)) return;
+  const res = await fetch(`/empresas/${slug}/${encodeURIComponent(nombre)}`, { method: 'DELETE' });
+  if (res.ok) cargarHistorial();
+}
+
+async function borrarEmpresa(slug, nombre) {
+  if (!confirm(`¿Eliminar toda la carpeta de "${nombre}" y sus archivos?`)) return;
+  const res = await fetch(`/empresas/${slug}`, { method: 'DELETE' });
+  if (res.ok) cargarHistorial();
+}
+
+// ── Análisis ─────────────────────────────────────────────────────
+function setStatus(state, text) {
+  document.getElementById('status-dot').className = 'dot ' + state;
+  document.getElementById('status-text').textContent = text;
+}
+
+function iniciarAnalisis() {
+  const empresa = document.getElementById('empresa').value.trim();
+  if (!empresa) { document.getElementById('empresa').focus(); return; }
+  const url = document.getElementById('url').value.trim();
+  const contexto = document.getElementById('contexto').value.trim();
+
+  let rawMarkdown = '';
+  document.getElementById('empty-state').style.display = 'none';
+  const report = document.getElementById('report');
+  report.style.display = 'block';
+  report.innerHTML = '<span class="cursor"></span>';
+  document.getElementById('download-bar').style.display = 'none';
+  document.getElementById('report-title').textContent = empresa;
+
+  const btn = document.getElementById('btn-analizar');
+  btn.disabled = true;
+  document.getElementById('btn-text').textContent = 'Analizando…';
+  document.getElementById('btn-icon').textContent = '⏳';
+  setStatus('active', 'Investigando…');
+
+  const params = new URLSearchParams({ empresa });
+  if (url) params.set('url', url);
+  if (contexto) params.set('contexto', contexto);
+
+  const es = new EventSource('/analizar?' + params.toString());
+
+  es.onmessage = e => {
+    const msg = JSON.parse(e.data);
+    if (msg.type === 'status') {
+      setStatus('active', msg.data);
+    } else if (msg.type === 'chunk') {
+      rawMarkdown += msg.data;
+      report.innerHTML = renderMarkdown(rawMarkdown) + '<span class="cursor"></span>';
+      const area = document.getElementById('output-area');
+      area.scrollTop = area.scrollHeight;
+    } else if (msg.type === 'done') {
+      es.close();
+      report.innerHTML = renderMarkdown(rawMarkdown);
+      setStatus('done', 'Informe completado');
+      if (msg.data.docxPath) {
+        document.getElementById('download-bar').style.display = 'flex';
+        document.getElementById('btn-docx').href = '/descargar/' + msg.data.slug;
+        document.getElementById('download-info').textContent = 'Guardado en Análisis Empresas / ' + msg.data.slug;
+      }
+      btn.disabled = false;
+      document.getElementById('btn-text').textContent = 'Analizar empresa';
+      document.getElementById('btn-icon').textContent = '✦';
+      cargarHistorial(); // refresca el historial
+    } else if (msg.type === 'error') {
+      es.close();
+      setStatus('error', msg.data);
+      report.innerHTML += `<p style="color:var(--red)">⚠️ ${msg.data}</p>`;
+      btn.disabled = false;
+      document.getElementById('btn-text').textContent = 'Analizar empresa';
+      document.getElementById('btn-icon').textContent = '✦';
+    }
+  };
+
+  es.onerror = () => {
+    es.close();
+    setStatus('error', 'Error de conexión');
+    btn.disabled = false;
+    document.getElementById('btn-text').textContent = 'Analizar empresa';
+    document.getElementById('btn-icon').textContent = '✦';
+  };
+}
+
+async function abrirMd(slug, nombre, empresaNombre) {
+  document.getElementById('empty-state').style.display = 'none';
+  document.getElementById('download-bar').style.display = 'none';
+  const report = document.getElementById('report');
+  report.style.display = 'block';
+  report.innerHTML = '<span class="cursor"></span>';
+  document.getElementById('report-title').textContent = empresaNombre;
+  setStatus('active', 'Cargando…');
+
+  try {
+    const texto = await fetch(`/empresas/${slug}/${encodeURIComponent(nombre)}`).then(r => r.text());
+    report.innerHTML = renderMarkdown(texto);
+    setStatus('done', 'Informe cargado');
+
+    // Mostrar botón descarga Word si existe
+    const docxNombre = nombre.replace('.md', '.docx');
+    const check = await fetch(`/empresas/${slug}/${encodeURIComponent(docxNombre)}`);
+    if (check.ok) {
+      document.getElementById('download-bar').style.display = 'flex';
+      document.getElementById('btn-docx').href = `/descargar/${slug}`;
+      document.getElementById('download-info').textContent = `Análisis Empresas / ${slug}`;
+    }
+  } catch {
+    setStatus('error', 'Error al cargar el archivo');
+  }
+}
+
+document.getElementById('empresa').addEventListener('keydown', e => { if(e.key==='Enter') iniciarAnalisis(); });
+
+// Cargar historial al entrar
+cargarHistorial();
+</script>
+</body>
+</html>

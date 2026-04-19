@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Asistente Virtual · Prism4</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0f1117; --surface: #1a1d27; --surface2: #22263a;
+      --border: #2e3350; --accent: #5b6ef5; --accent-hover: #7080ff;
+      --text: #e8eaf6; --text-muted: #7b82a8; --green: #4caf88;
+    }
+    body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
+
+    header {
+      display: flex; align-items: center; gap: 14px;
+      padding: 18px 40px; border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .logo { height: 32px; width: auto; flex-shrink: 0; background: #fff; border-radius: 8px; padding: 3px 8px; }
+    header h1 { font-size: 18px; font-weight: 600; }
+    header span { font-size: 13px; color: var(--text-muted); }
+
+    main { flex: 1; padding: 60px 40px; max-width: 1000px; margin: 0 auto; width: 100%; }
+
+    .hero { margin-bottom: 48px; }
+    .hero h2 { font-size: 28px; font-weight: 700; margin-bottom: 10px; }
+    .hero p { font-size: 15px; color: var(--text-muted); line-height: 1.6; }
+
+    .section-label {
+      font-size: 11px; font-weight: 700; letter-spacing: 1px;
+      text-transform: uppercase; color: var(--text-muted);
+      margin-bottom: 16px;
+    }
+
+    .skills-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+
+    .skill-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 16px; padding: 24px; cursor: pointer;
+      text-decoration: none; color: var(--text);
+      transition: border-color 0.2s, transform 0.15s, background 0.2s;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .skill-card:hover { border-color: var(--accent); background: var(--surface2); transform: translateY(-2px); }
+    .skill-card .icon { font-size: 30px; }
+    .skill-card h3 { font-size: 15px; font-weight: 600; }
+    .skill-card p { font-size: 13px; color: var(--text-muted); line-height: 1.5; }
+    .skill-card .tag {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: 11px; font-weight: 600; color: var(--green);
+      background: rgba(76,175,136,0.12); padding: 3px 9px;
+      border-radius: 20px; margin-top: 4px; width: fit-content;
+    }
+
+    .coming-soon { opacity: 0.45; cursor: not-allowed; }
+    .coming-soon:hover { transform: none; border-color: var(--border); background: var(--surface); }
+    .coming-tag {
+      display: inline-flex; font-size: 11px; font-weight: 600; color: var(--text-muted);
+      background: var(--surface2); padding: 3px 9px; border-radius: 20px;
+      margin-top: 4px; width: fit-content;
+    }
+  </style>
+</head>
+<body>
+<header>
+  <img class="logo" src="/logoPrism4.png" alt="Prism4" />
+  <div>
+    <h1>Asistente Virtual <span>· Prism4</span></h1>
+  </div>
+</header>
+
+<main>
+  <div class="hero">
+    <h2>¿En qué quieres trabajar hoy?</h2>
+    <p>Selecciona una herramienta para comenzar. Cada una usa inteligencia artificial<br>para acelerar tu trabajo comercial.</p>
+  </div>
+
+  <div class="section-label">Herramientas disponibles</div>
+  <div class="skills-grid">
+
+    <a class="skill-card" href="/analisis-empresa.html">
+      <div class="icon">🔍</div>
+      <h3>Análisis de Prospecto</h3>
+      <p>Genera un informe comercial completo de cualquier empresa: perfil, decisores, stack tecnológico, ganchos de personalización y más.</p>
+      <span class="tag">✦ Disponible</span>
+    </a>
+
+    <div class="skill-card coming-soon">
+      <div class="icon">✉️</div>
+      <h3>Redacción de Emails</h3>
+      <p>Genera emails de prospección personalizados basados en el análisis de la empresa y el contexto de venta.</p>
+      <span class="coming-tag">Próximamente</span>
+    </div>
+
+    <div class="skill-card coming-soon">
+      <div class="icon">📊</div>
+      <h3>Preparación de Reuniones</h3>
+      <p>Brief ejecutivo pre-reunión con puntos clave, preguntas sugeridas y alertas relevantes del prospecto.</p>
+      <span class="coming-tag">Próximamente</span>
+    </div>
+
+  </div>
+</main>
+</body>
+</html>
